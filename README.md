@@ -18,7 +18,8 @@ une facture conforme.
 | 2 | Clients et adresses, recherche rapide | ✅ |
 | 3 | Création d'intervention (photos, lignes, catalogue) | ✅ |
 | 4 | Récapitulatif client + signature au doigt | à venir |
-| 5 | Devis / facture en un clic, PDF, email | à venir |
+| 5a | **Devis** : création rapide, packs métier, envoi WhatsApp/SMS/email, page client (accepter, question, refuser), relances, PDF | ✅ |
+| 5b | Facture depuis un devis accepté, acompte, Peppol | à venir |
 | 6 | Historique par client et par adresse | à venir |
 | 7 | Tableau de bord | à venir |
 
@@ -116,6 +117,8 @@ supabase/
     …04_stockage.sql               photos, signatures, logos
     …05_recherche_clients.sql      recherche rapide (accents, téléphones, adresses)
     …06_interventions.sql          lignes d'intervention, verrouillage après facturation
+    …07_metiers.sql                domaines serrurerie et peinture
+    …08_devis.sql                  lien client, réponses, relances, historique des devis
   seed.sql           Données de démonstration
 src/
   proxy.ts           Exécuté avant chaque page : session et redirections
@@ -198,6 +201,24 @@ Ouvrez l'adresse Vercel dans le navigateur du téléphone :
 - **iPhone (Safari)** : bouton Partager → *Sur l'écran d'accueil*
 
 ---
+
+## Module devis : comment ça marche
+
+1. **Pour qui ?** → choisir l'adresse du chantier (ou « + Devis » sur une fiche client / une intervention).
+2. **Prestations** → toucher le catalogue (packs de départ par métier : plombier, électricien,
+   chauffagiste, serrurier, peintre ; prix d'exemple à adapter).
+3. **Vérifier et émettre** → objet, régime TVA, attestation 6 %, validité, remarques. L'émission
+   donne le numéro D-AAAA-0001 et fige le devis.
+4. **Envoyer** → message prêt à partir par WhatsApp, SMS ou email, depuis le téléphone de
+   l'artisan (le client lui répond directement).
+5. **Le client** ouvre `/d/<lien secret>` sans compte : il lit le devis, l'enregistre en PDF,
+   l'accepte (nom + « Bon pour accord »), pose une question ou refuse.
+6. **Suivi** → « Vu par le client », réponse, question ; rappel de relance à J+3 puis J+7
+   (réglable dans *Réglages des devis*). Rien n'est envoyé sans l'artisan.
+
+Le PDF se fait avec « Enregistrer au format PDF » du navigateur (mise en page A4 prévue).
+Pas encore fait : envoi automatique des relances par email (il faudra un service d'envoi,
+ex. Resend), notification push des réponses, dictée vocale, acompte.
 
 ## À faire valider par un comptable
 

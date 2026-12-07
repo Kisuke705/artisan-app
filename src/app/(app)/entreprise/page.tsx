@@ -20,9 +20,10 @@ export default async function PageEntreprise() {
   return (
     <div className="flex flex-col gap-5">
       <h1 className="text-2xl font-bold">Mon entreprise</h1>
-      <LienBouton href="/catalogue" variante="secondaire" pleineLargeur>
-        📋 Catalogue de prestations
-      </LienBouton>
+      <div className="grid grid-cols-2 gap-2">
+        <LienBouton href="/catalogue" variante="secondaire">📋 Catalogue</LienBouton>
+        <LienBouton href="/devis/reglages" variante="secondaire">⚙️ Réglages devis</LienBouton>
+      </div>
       <FormulaireEntreprise mode="modification" action={modifierEntreprise} entreprise={entreprise} urlLogo={urlLogo} />
 
       <section className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm">

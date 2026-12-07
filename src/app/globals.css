@@ -24,3 +24,19 @@ body {
   color: var(--color-encre);
   font-family: var(--font-sans);
 }
+
+/* Impression / « Enregistrer en PDF » d'un devis : une feuille A4 propre */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+  body {
+    background: white;
+    font-size: 11pt;
+  }
+  .document-devis {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

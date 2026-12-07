@@ -15,7 +15,7 @@ type Props = {
   mode: "creation" | "modification";
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
   client?: Client;
-  suite?: "intervention"; // créé depuis le parcours « nouvelle intervention »
+  suite?: "intervention" | "devis"; // créé depuis le parcours « nouvelle intervention » ou « nouveau devis »
 };
 
 function Section({ titre, children }: { titre: string; children: React.ReactNode }) {
@@ -125,7 +125,7 @@ export function FormulaireClient({ mode, action, client, suite }: Props) {
 
       <div className="sticky bottom-24 z-10">
         <Bouton type="submit" pleineLargeur disabled={enCours} className="shadow-lg">
-          {enCours ? "Enregistrement…" : suite ? "Créer et commencer l'intervention" : mode === "creation" ? "Créer le client" : "Enregistrer"}
+          {enCours ? "Enregistrement…" : suite === "intervention" ? "Créer et commencer l'intervention" : suite === "devis" ? "Créer et commencer le devis" : mode === "creation" ? "Créer le client" : "Enregistrer"}
         </Bouton>
       </div>
     </form>

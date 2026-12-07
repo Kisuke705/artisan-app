@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { enregistrerLignes, terminerIntervention } from "@/actions/interventions";
 import { EditeurLignes } from "@/components/interventions/editeur-lignes";
 import { EtapesIntervention } from "@/components/interventions/etapes";
 import { EnTetePage } from "@/components/ui/en-tete-page";
@@ -40,14 +41,16 @@ export default async function PageLignes({ params }: { params: Promise<{ id: str
       />
       <EtapesIntervention interventionId={id} actuelle="lignes" />
       <EditeurLignes
-        interventionId={id}
         lignesInitiales={intervention.intervention_ligne}
         catalogue={(catalogue ?? []) as Prestation[]}
         domaine={intervention.domaine}
         tauxDefaut={tauxParDefaut(entreprise.regime_tva, adresse.logement_plus_10_ans)}
         tauxProposes={tauxProposes(entreprise.regime_tva)}
         dureeHeures={dureeEnHeures(formaterHeure(intervention.heure_debut), formaterHeure(intervention.heure_fin))}
-        estBrouillon={intervention.statut === "brouillon"}
+        enregistrer={enregistrerLignes.bind(null, id)}
+        terminer={intervention.statut === "brouillon" ? terminerIntervention.bind(null, id) : undefined}
+        lienFin={`/interventions/${id}`}
+        libelleFin={intervention.statut === "brouillon" ? "Terminer l'intervention ✓" : "Retour à la fiche"}
       />
     </>
   );

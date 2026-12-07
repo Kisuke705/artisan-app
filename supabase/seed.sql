@@ -143,3 +143,57 @@ insert into intervention_ligne (entreprise_id, intervention_id, position, descri
   ('de300000-0000-4000-8000-0000000000e1', 'de300000-0000-4000-8000-0000000001a3', 2, 'Remplacement prise électrique', 1, 'pièce', 28.00, 21),
   ('de300000-0000-4000-8000-0000000000e1', 'de300000-0000-4000-8000-0000000001a4', 1, 'Remplacement robinet mitigeur', 1, 'pièce', 48.00, 6),
   ('de300000-0000-4000-8000-0000000000e1', 'de300000-0000-4000-8000-0000000001a4', 2, 'Fourniture mitigeur évier', 1, 'pièce', 69.90, 6);
+
+-- ---------- Devis (module devis) ------------------------------------------------
+-- Quatre devis à différents stades : accepté, à relancer, question en attente,
+-- brouillon. On agit « en tant que » Marc Dupont pour pouvoir les émettre.
+select set_config('request.jwt.claims', '{"sub": "de300000-0000-4000-8000-000000000001"}', false);
+
+insert into document (id, entreprise_id, type, regime_tva, client_id, adresse_chantier_id, objet, notes, attestation_tva_6, date_echeance) values
+  ('de300000-0000-4000-8000-0000000d0001', 'de300000-0000-4000-8000-0000000000e1', 'devis', 'normal',
+   'de300000-0000-4000-8000-00000000c001', 'de300000-0000-4000-8000-00000000a001',
+   'Remplacement de la chaudière gaz', 'Délai : 2 semaines après acceptation. Chaudière garantie 5 ans pièces et main d''œuvre.',
+   true, current_date + 30),
+  ('de300000-0000-4000-8000-0000000d0002', 'de300000-0000-4000-8000-0000000000e1', 'devis', 'autoliquidation',
+   'de300000-0000-4000-8000-00000000c004', 'de300000-0000-4000-8000-00000000a005',
+   'Remplacement de la colonne d''évacuation', null, false, current_date + 30),
+  ('de300000-0000-4000-8000-0000000d0003', 'de300000-0000-4000-8000-0000000000e1', 'devis', 'normal',
+   'de300000-0000-4000-8000-00000000c003', 'de300000-0000-4000-8000-00000000a003',
+   'Installation d''un adoucisseur d''eau', null, false, current_date + 30),
+  ('de300000-0000-4000-8000-0000000d0004', 'de300000-0000-4000-8000-0000000000e1', 'devis', 'normal',
+   'de300000-0000-4000-8000-00000000c005', 'de300000-0000-4000-8000-00000000a007',
+   'Rénovation de la salle de bain', null, false, null);
+
+select remplacer_lignes_document('de300000-0000-4000-8000-0000000d0001', '[
+  {"description": "Chaudière gaz à condensation 24 kW", "quantite": 1, "unite": "pièce", "prix_unitaire_htva": 2450, "taux_tva": 6},
+  {"description": "Démontage et évacuation de l''ancienne chaudière", "quantite": 1, "unite": "forfait", "prix_unitaire_htva": 180, "taux_tva": 6},
+  {"description": "Main d''œuvre", "quantite": 8, "unite": "heure", "prix_unitaire_htva": 55, "taux_tva": 6},
+  {"description": "Déplacement (zone Namur)", "quantite": 1, "unite": "forfait", "prix_unitaire_htva": 35, "taux_tva": 6}]');
+select remplacer_lignes_document('de300000-0000-4000-8000-0000000d0002', '[
+  {"description": "Colonne PVC 110 mm (fournie et posée)", "quantite": 12, "unite": "m", "prix_unitaire_htva": 42, "taux_tva": 0},
+  {"description": "Main d''œuvre", "quantite": 10, "unite": "heure", "prix_unitaire_htva": 55, "taux_tva": 0},
+  {"description": "Déplacement (zone Namur)", "quantite": 2, "unite": "forfait", "prix_unitaire_htva": 35, "taux_tva": 0}]');
+select remplacer_lignes_document('de300000-0000-4000-8000-0000000d0003', '[
+  {"description": "Adoucisseur d''eau 20 L", "quantite": 1, "unite": "pièce", "prix_unitaire_htva": 890, "taux_tva": 21},
+  {"description": "Raccordement et mise en service", "quantite": 1, "unite": "forfait", "prix_unitaire_htva": 220, "taux_tva": 21},
+  {"description": "Déplacement (zone Namur)", "quantite": 1, "unite": "forfait", "prix_unitaire_htva": 35, "taux_tva": 21}]');
+select remplacer_lignes_document('de300000-0000-4000-8000-0000000d0004', '[
+  {"description": "Main d''œuvre", "quantite": 16, "unite": "heure", "prix_unitaire_htva": 55, "taux_tva": 6}]');
+
+select emettre_document('de300000-0000-4000-8000-0000000d0001');
+select emettre_document('de300000-0000-4000-8000-0000000d0002');
+select emettre_document('de300000-0000-4000-8000-0000000d0003');
+select marquer_devis_envoye(id) from document where id in (
+  'de300000-0000-4000-8000-0000000d0001', 'de300000-0000-4000-8000-0000000d0002', 'de300000-0000-4000-8000-0000000d0003');
+
+-- Devis 2 : envoyé il y a 4 jours, vu par le client, sans réponse → à relancer
+update document set envoye_le = now() - interval '4 days', ouvert_le = now() - interval '3 days'
+  where id = 'de300000-0000-4000-8000-0000000d0002';
+
+-- Les clients répondent depuis leur lien
+select repondre_devis(token_public, 'accepte', 'Hélène Lambert', 'Parfait, on peut commencer quand vous voulez.')
+  from document where id = 'de300000-0000-4000-8000-0000000d0001';
+select repondre_devis(token_public, 'question', 'Karim Benali', 'Bonjour, est-ce que l''entretien annuel est compris dans le prix ?')
+  from document where id = 'de300000-0000-4000-8000-0000000d0003';
+
+select set_config('request.jwt.claims', '', false);

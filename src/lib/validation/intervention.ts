@@ -6,7 +6,7 @@ import { lireNombre } from "@/lib/interventions";
 import { texteObligatoire, texteOptionnel } from "./formulaire";
 
 // Liste écrite en toutes lettres : zod en déduit le type exact
-const domaines = ["plomberie", "electricite", "chauffage", "autre"] as const;
+const domaines = ["plomberie", "electricite", "chauffage", "serrurerie", "peinture", "autre"] as const;
 
 const heure = z
   .string()

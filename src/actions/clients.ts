@@ -9,6 +9,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { creerDevis } from "@/actions/devis";
 import { creerIntervention } from "@/actions/interventions";
 import { exigerEntreprise } from "@/lib/auth";
 import {
@@ -35,9 +36,10 @@ export async function creerClient(_etat: EtatFormulaire, formData: FormData): Pr
   // 2. Vérifier l'adresse du chantier, seulement si l'artisan a commencé à la remplir
   const champsChantier = champsAvecPrefixe(valeurs, "chantier_");
   const adresseRemplie = Boolean(champsChantier.rue || champsChantier.code_postal || champsChantier.ville);
-  // Client créé depuis « nouvelle intervention » : l'adresse est obligatoire
+  // Client créé depuis « nouvelle intervention » ou « nouveau devis » : l'adresse est obligatoire
   const pourIntervention = valeurs.suite === "intervention";
-  const verifAdresse = adresseRemplie || pourIntervention ? schemaAdresse.safeParse(champsChantier) : null;
+  const pourDevis = valeurs.suite === "devis";
+  const verifAdresse = adresseRemplie || pourIntervention || pourDevis ? schemaAdresse.safeParse(champsChantier) : null;
 
   // On affiche toutes les erreurs d'un coup (client + adresse)
   if (!verifClient.success || (verifAdresse && !verifAdresse.success)) {
@@ -82,6 +84,10 @@ export async function creerClient(_etat: EtatFormulaire, formData: FormData): Pr
     if (pourIntervention) {
       revalidatePath("/clients");
       await creerIntervention(adresse.id); // redirige vers l'étape « Travaux »
+    }
+    if (pourDevis) {
+      revalidatePath("/clients");
+      await creerDevis(adresse.id); // redirige vers les lignes du devis
     }
   }
 
