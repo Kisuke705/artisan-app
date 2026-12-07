@@ -8,6 +8,8 @@ export const DOMAINES = {
   plomberie: { libelle: "Plomberie", emoji: "🚿" },
   electricite: { libelle: "Électricité", emoji: "⚡" },
   chauffage: { libelle: "Chauffage", emoji: "🔥" },
+  serrurerie: { libelle: "Serrurerie", emoji: "🔑" },
+  peinture: { libelle: "Peinture", emoji: "🖌️" },
   autre: { libelle: "Autre", emoji: "🔧" },
 } as const;
 export type Domaine = keyof typeof DOMAINES;

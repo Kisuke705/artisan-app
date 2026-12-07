@@ -11,14 +11,15 @@ export default async function PageNouveauClient({
   searchParams: Promise<{ suite?: string }>;
 }) {
   const { suite } = await searchParams;
-  const pourIntervention = suite === "intervention";
+  const parcours = suite === "intervention" || suite === "devis" ? suite : undefined;
+  const retour = { intervention: "/interventions/nouvelle", devis: "/devis/nouveau" } as const;
   return (
     <>
       <EnTetePage
         titre="Nouveau client"
-        retour={pourIntervention ? { href: "/interventions/nouvelle", libelle: "Retour" } : { href: "/clients", libelle: "Clients" }}
+        retour={parcours ? { href: retour[parcours], libelle: "Retour" } : { href: "/clients", libelle: "Clients" }}
       />
-      <FormulaireClient mode="creation" action={creerClient} suite={pourIntervention ? "intervention" : undefined} />
+      <FormulaireClient mode="creation" action={creerClient} suite={parcours} />
     </>
   );
 }

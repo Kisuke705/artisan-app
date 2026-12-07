@@ -8,8 +8,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Pages accessibles sans être connecté
-const PAGES_PUBLIQUES = ["/connexion", "/inscription", "/mot-de-passe-oublie", "/auth"];
+// Pages accessibles sans être connecté (« /d/… » : page du devis pour le client)
+const PAGES_PUBLIQUES = ["/connexion", "/inscription", "/mot-de-passe-oublie", "/auth", "/d"];
 
 export async function mettreAJourSession(requete: NextRequest) {
   let reponse = NextResponse.next({ request: requete });

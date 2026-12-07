@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { supprimerClient } from "@/actions/clients";
+import { creerDevis } from "@/actions/devis";
 import { creerIntervention } from "@/actions/interventions";
 import { Bouton, LienBouton } from "@/components/ui/bouton";
 import { BoutonSupprimer } from "@/components/ui/bouton-supprimer";
@@ -93,9 +94,14 @@ export default async function PageClient({ params }: Props) {
                 Détails
               </LienBouton>
             </div>
-            <form action={creerIntervention.bind(null, adresse.id)}>
-              <Bouton type="submit" pleineLargeur>+ Nouvelle intervention ici</Bouton>
-            </form>
+            <div className="grid grid-cols-2 gap-2">
+              <form action={creerIntervention.bind(null, adresse.id)}>
+                <Bouton type="submit" pleineLargeur>+ Intervention</Bouton>
+              </form>
+              <form action={creerDevis.bind(null, adresse.id)}>
+                <Bouton type="submit" variante="secondaire" pleineLargeur>+ Devis</Bouton>
+              </form>
+            </div>
           </article>
         ))}
       </section>

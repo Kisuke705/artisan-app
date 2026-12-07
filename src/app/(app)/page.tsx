@@ -4,15 +4,31 @@
  */
 import Link from "next/link";
 import { LienBouton } from "@/components/ui/bouton";
+import { CarteDevis } from "@/components/devis/carte-devis";
 import { CarteIntervention } from "@/components/interventions/carte-intervention";
 import { exigerEntreprise } from "@/lib/auth";
+import { actionAFaire, dateBruxelles, joursEntre } from "@/lib/devis/suivi";
+import { listerDevis } from "@/lib/donnees/devis";
 import { listerInterventions } from "@/lib/donnees/interventions";
-import { formaterDateLongue } from "@/lib/format";
+import { aujourdhuiIso, formaterDateLongue } from "@/lib/format";
 
 export default async function PageAccueil() {
   const { utilisateur, entreprise } = await exigerEntreprise();
   const prenom = utilisateur.nom_complet?.split(" ")[0];
   const aTerminer = (await listerInterventions()).filter((i) => i.statut === "brouillon");
+
+  // Devis : réponses reçues ces 7 derniers jours, et ce qu'il faut faire
+  // (question à traiter, relance, envoi). Les brouillons restent dans l'onglet Devis.
+  const aujourdhui = aujourdhuiIso();
+  const devis = await listerDevis();
+  const reponsesRecentes = devis.filter(
+    (d) => (d.statut === "accepte" || d.statut === "refuse") && d.repondu_le && d.reponse_nom !== null
+      && joursEntre(dateBruxelles(d.repondu_le), aujourdhui) <= 7,
+  );
+  const devisATraiter = devis.filter((d) => {
+    const action = actionAFaire(d, entreprise, aujourdhui);
+    return action !== null && action !== "finir_brouillon";
+  });
 
   // Ce qui manque encore pour des factures complètes
   const aCompleter = [
@@ -35,9 +51,32 @@ export default async function PageAccueil() {
         </Link>
       )}
 
-      <LienBouton href="/interventions/nouvelle" pleineLargeur className="min-h-16 text-lg">
-        + Nouvelle intervention
-      </LienBouton>
+      <div className="grid grid-cols-2 gap-3">
+        <LienBouton href="/interventions/nouvelle" className="min-h-16 text-lg">+ Intervention</LienBouton>
+        <LienBouton href="/devis/nouveau" className="min-h-16 text-lg">+ Devis</LienBouton>
+      </div>
+
+      {reponsesRecentes.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="font-bold">Réponses de vos clients</h2>
+          <ul className="divide-y divide-bord overflow-hidden rounded-2xl border-2 border-green-300 bg-white shadow-sm">
+            {reponsesRecentes.map((d) => (
+              <li key={d.id}><CarteDevis devis={d} reglages={entreprise} aujourdhui={aujourdhui} /></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {devisATraiter.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="font-bold">Devis à traiter ({devisATraiter.length})</h2>
+          <ul className="divide-y divide-bord overflow-hidden rounded-2xl border-2 border-amber-300 bg-white shadow-sm">
+            {devisATraiter.map((d) => (
+              <li key={d.id}><CarteDevis devis={d} reglages={entreprise} aujourdhui={aujourdhui} /></li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {aTerminer.length > 0 && (
         <section className="flex flex-col gap-2">

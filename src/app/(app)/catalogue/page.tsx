@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { basculerPrestation } from "@/actions/catalogue";
+import { PacksMetier } from "@/components/catalogue/packs-metier";
 import { LienBouton } from "@/components/ui/bouton";
 import { EnTetePage } from "@/components/ui/en-tete-page";
 import { exigerEntreprise } from "@/lib/auth";
@@ -39,6 +40,7 @@ export default async function PageCatalogue() {
           Ajoutez vos prestations habituelles (déplacement, main d&apos;œuvre, pièces…) pour les retrouver d&apos;un toucher.
         </p>
       )}
+      <PacksMetier catalogueVide={prestations.length === 0} />
       {groupes.map((groupe) => (
         <section key={groupe.titre} className="flex flex-col gap-2">
           <h2 className="font-bold">{groupe.titre}</h2>

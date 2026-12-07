@@ -28,6 +28,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Page du devis pour le client : jamais dans les moteurs de recherche,
+        // et le lien secret n'est pas transmis aux sites ouverts depuis la page.
+        source: "/d/:token*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+      {
         source: "/sw.js",
         headers: [
           { key: "Content-Type", value: "application/javascript; charset=utf-8" },

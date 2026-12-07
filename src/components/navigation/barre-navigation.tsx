@@ -12,9 +12,9 @@ type Onglet = { href: string; libelle: string; icone: string };
 const GAUCHE: Onglet[] = [
   { href: "/", libelle: "Accueil", icone: "M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" },
   {
-    href: "/clients",
-    libelle: "Clients",
-    icone: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+    href: "/devis",
+    libelle: "Devis",
+    icone: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4",
   },
 ];
 const DROITE: Onglet[] = [
@@ -24,9 +24,9 @@ const DROITE: Onglet[] = [
     icone: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z",
   },
   {
-    href: "/entreprise",
-    libelle: "Entreprise",
-    icone: "M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4",
+    href: "/clients",
+    libelle: "Clients",
+    icone: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
   },
 ];
 
@@ -55,7 +55,7 @@ export function BarreNavigation() {
   return (
     <nav
       aria-label="Navigation principale"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-bord bg-white pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-bord bg-white pb-[env(safe-area-inset-bottom)] print:hidden"
     >
       <ul className="mx-auto flex max-w-xl items-center">
         {GAUCHE.map(lien)}

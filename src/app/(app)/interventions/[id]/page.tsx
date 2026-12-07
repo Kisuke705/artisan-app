@@ -4,6 +4,7 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { creerDevisDepuisIntervention } from "@/actions/devis";
 import { supprimerIntervention, terminerIntervention } from "@/actions/interventions";
 import { BadgeStatut } from "@/components/interventions/badge-statut";
 import { PhotosIntervention } from "@/components/interventions/photos-intervention";
@@ -135,6 +136,13 @@ export default async function PageIntervention({ params }: { params: Promise<{ i
       {intervention.statut === "brouillon" && (
         <form action={terminerIntervention.bind(null, id)}>
           <Bouton type="submit" pleineLargeur>Terminer l&apos;intervention ✓</Bouton>
+        </form>
+      )}
+
+      {/* Visite de diagnostic → devis pour les travaux, avec les mêmes lignes */}
+      {lignes.length > 0 && (
+        <form action={creerDevisDepuisIntervention.bind(null, id)}>
+          <Bouton type="submit" variante="secondaire" pleineLargeur>📝 Faire un devis avec ces lignes</Bouton>
         </form>
       )}
 

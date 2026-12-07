@@ -1,6 +1,9 @@
 "use client";
 /**
- * Étape 4 « Montant » : les lignes de prestation.
+ * Éditeur de lignes de prestation, utilisé par :
+ *   - l'étape 4 « Montant » d'une intervention ;
+ *   - l'étape « Lignes » d'un devis.
+ * La page lui donne la fonction d'enregistrement et ce qu'il faut faire à la fin.
  *
  * - Toucher une prestation du catalogue l'ajoute (avec le taux proposé).
  * - Boutons + / − pour la quantité, prix modifiable, taux 6 % / 21 %.
@@ -12,11 +15,10 @@ import { identifiantUnique } from "@/lib/identifiant";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { enregistrerLignes, terminerIntervention } from "@/actions/interventions";
 import { calculerTotaux, totalLigne, type TauxTva } from "@/lib/facturation/calculs";
 import { formaterEuros, formaterNombre } from "@/lib/format";
 import { DOMAINES, lireNombre, pasQuantite, UNITES, type Domaine } from "@/lib/interventions";
-import { schemaLignes } from "@/lib/validation/intervention";
+import { schemaLignes, type DonneesLigne } from "@/lib/validation/intervention";
 import type { LigneIntervention, Prestation } from "@/types/modeles";
 
 /** Une ligne pendant la saisie : quantité et prix restent du TEXTE (on peut taper « 12, »). */
@@ -33,6 +35,10 @@ type Etat = "enregistre" | "modifie" | "enregistrement" | "incomplet" | "erreur"
 
 const nombreVersTexte = (n: number) => String(n).replace(".", ",");
 
+/** « Débouchage » → « debouchage » : recherche sans accents ni majuscules */
+const cleRecherche = (texte: string) =>
+  texte.toLowerCase().replace(/œ/g, "oe").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
 /** Lignes « propres » (nombres) pour le calcul et l'envoi */
 function nettoyer(lignes: LigneSaisie[]) {
   return lignes.map((l) => ({
@@ -44,17 +50,22 @@ function nettoyer(lignes: LigneSaisie[]) {
   }));
 }
 
+export type ResultatEnregistrement = { ok: true } | { ok: false; message: string };
+
 export function EditeurLignes({
-  interventionId, lignesInitiales, catalogue, domaine, tauxDefaut, tauxProposes, dureeHeures, estBrouillon,
+  lignesInitiales, catalogue, domaine, tauxDefaut, tauxProposes, dureeHeures,
+  enregistrer, terminer, lienFin, libelleFin,
 }: {
-  interventionId: string;
-  lignesInitiales: LigneIntervention[];
+  lignesInitiales: Pick<LigneIntervention, "id" | "description" | "quantite" | "unite" | "prix_unitaire_htva" | "taux_tva">[];
   catalogue: Prestation[];
-  domaine: Domaine;
+  domaine: Domaine | null; // null : tout le catalogue est proposé
   tauxDefaut: TauxTva;
   tauxProposes: TauxTva[];
   dureeHeures: number | null; // durée de l'intervention, pour proposer la main d'œuvre
-  estBrouillon: boolean; // brouillon → bouton « Terminer » ; sinon → « Retour à la fiche »
+  enregistrer: (lignes: DonneesLigne[]) => Promise<ResultatEnregistrement>;
+  terminer?: () => Promise<void>; // action serveur lancée à la fin (elle redirige elle-même)
+  lienFin: string; // sinon : page affichée à la fin
+  libelleFin: string;
 }) {
   const router = useRouter();
   const [lignes, setLignes] = useState<LigneSaisie[]>(() =>
@@ -69,7 +80,8 @@ export function EditeurLignes({
   );
   const [etat, setEtat] = useState<Etat>("enregistre");
   const [messageErreur, setMessageErreur] = useState("");
-  const [toutLeCatalogue, setToutLeCatalogue] = useState(false);
+  const [toutLeCatalogue, setToutLeCatalogue] = useState(domaine === null);
+  const [recherche, setRecherche] = useState("");
 
   const minuteur = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Si l'écran est quitté, on annule l'enregistrement programmé
@@ -93,7 +105,7 @@ export function EditeurLignes({
     setEtat("modifie");
     minuteur.current = setTimeout(async () => {
       setEtat("enregistrement");
-      const resultat = await enregistrerLignes(interventionId, verif.data);
+      const resultat = await enregistrer(verif.data);
       if (resultat.ok) setEtat("enregistre");
       else {
         setEtat("erreur");
@@ -112,15 +124,15 @@ export function EditeurLignes({
       return;
     }
     setEtat("enregistrement");
-    const resultat = await enregistrerLignes(interventionId, verif.data);
+    const resultat = await enregistrer(verif.data);
     if (!resultat.ok) {
       setEtat("erreur");
       setMessageErreur(resultat.message);
       return;
     }
     setEtat("enregistre");
-    if (estBrouillon) await terminerIntervention(interventionId); // redirige vers la fiche
-    else router.push(`/interventions/${interventionId}`);
+    if (terminer) await terminer(); // l'action serveur redirige elle-même
+    else router.push(lienFin);
   }
 
   // --- Modifications ----------------------------------------------------------
@@ -139,7 +151,12 @@ export function EditeurLignes({
   };
 
   // --- Catalogue : d'abord le domaine de l'intervention et les prestations générales
-  const suggestions = catalogue.filter((p) => toutLeCatalogue || p.domaine === null || p.domaine === domaine);
+  const motsRecherche = cleRecherche(recherche).split(" ").filter(Boolean);
+  const suggestions = catalogue.filter(
+    (p) =>
+      (toutLeCatalogue || motsRecherche.length > 0 || p.domaine === null || p.domaine === domaine) &&
+      motsRecherche.every((mot) => cleRecherche(p.description).includes(mot)),
+  );
   const mainOeuvre = catalogue.find((p) => p.unite === "heure" && p.domaine === null) ?? catalogue.find((p) => p.unite === "heure");
   const proposerMainOeuvre = dureeHeures !== null && mainOeuvre && !lignes.some((l) => l.unite === "heure");
 
@@ -255,6 +272,17 @@ export function EditeurLignes({
       {/* Ajouter */}
       <section className="flex flex-col gap-2">
         <h2 className="font-bold">Ajouter</h2>
+        {catalogue.length > 8 && (
+          <input
+            type="search"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            placeholder="Chercher dans le catalogue…"
+            aria-label="Chercher une prestation"
+            enterKeyHint="search"
+            className="min-h-12 w-full rounded-xl border border-bord bg-white px-4 text-base"
+          />
+        )}
         {proposerMainOeuvre && (
           <button
             type="button"
@@ -299,7 +327,7 @@ export function EditeurLignes({
           </button>
         </div>
         <div className="flex justify-between text-sm">
-          {catalogue.length > suggestions.length || toutLeCatalogue ? (
+          {domaine !== null && motsRecherche.length === 0 && (catalogue.length > suggestions.length || toutLeCatalogue) ? (
             <button type="button" onClick={() => setToutLeCatalogue(!toutLeCatalogue)} className="min-h-11 font-medium text-marque">
               {toutLeCatalogue ? "Seulement ce domaine" : "Voir tout le catalogue"}
             </button>
@@ -335,7 +363,7 @@ export function EditeurLignes({
           disabled={etat === "enregistrement"}
           className="mt-2 min-h-12 w-full rounded-xl bg-marque font-semibold text-white disabled:opacity-60"
         >
-          {estBrouillon ? "Terminer l'intervention ✓" : "Retour à la fiche"}
+          {libelleFin}
         </button>
       </div>
     </div>
